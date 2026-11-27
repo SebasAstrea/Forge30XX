@@ -26,6 +26,13 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
   (ADR-0009). Puntuación absoluta con el código y 25 tareas por perfil
   (ADR-0010); AGENTS.md 11.5 pasa de 50 a 25 prompts.
 
+### Changed
+
+- Renombrados los GGUF publicados en Hugging Face para que identifiquen
+  proyecto, modelo y tipo: `forge30xx-qwen3.5-4b-tool-calling-adapter-f16.gguf`
+  y `forge30xx-qwen3.5-4b-tool-calling-merged-Q4_K_M.gguf`. Los nombres
+  antiguos `adapter-f16.gguf` y `a-merged-q4_k_m.gguf` se eliminaron de HF.
+
 ### Added
 
 - Dataset v2 candidato (`make dataset-v2`, 2026-11-27): 3 000 ejemplos

@@ -183,6 +183,9 @@ fusionado están publicados en Hugging Face:
 La composición, las cifras verificadas y los límites del dataset están en
 [`docs/dataset-evaluation.md`](docs/dataset-evaluation.md).
 
+Los GGUF publicados son
+`forge30xx-qwen3.5-4b-tool-calling-adapter-f16.gguf` (adaptador) y
+`forge30xx-qwen3.5-4b-tool-calling-merged-Q4_K_M.gguf` (fusionado).
 Cada repo incluye tarjeta, licencia Apache-2.0, atribuciones y `SHA256SUMS`.
 El script de publicación vive fuera del repositorio, en
 `~/Descargas/forge-hf-publish/`.
