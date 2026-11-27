@@ -177,7 +177,8 @@ fusionado están publicados en Hugging Face:
 | Artefacto | Repositorio |
 |---|---|
 | Dataset (Glaive v2 + sintético, 9000 filas) | [SebasAstreaYah/forge-tool-calling-dataset-v1](https://huggingface.co/datasets/SebasAstreaYah/forge-tool-calling-dataset-v1) |
-| Adaptador QLoRA de Qwen3.5-4B | [SebasAstreaYah/qwen3.5-4b-forge-lora](https://huggingface.co/SebasAstreaYah/qwen3.5-4b-forge-lora) |
+| Adaptador QLoRA de Qwen3.5-4B (v1) | [SebasAstreaYah/qwen3.5-4b-forge-lora](https://huggingface.co/SebasAstreaYah/qwen3.5-4b-forge-lora) |
+| Adaptador QLoRA v2 (candidato, dataset v2) | [SebasAstreaYah/qwen3.5-4b-forge-lora-v2](https://huggingface.co/SebasAstreaYah/qwen3.5-4b-forge-lora-v2) |
 | GGUF fusionado (Q4_K_M) | [SebasAstreaYah/qwen3.5-4b-forge-GGUF](https://huggingface.co/SebasAstreaYah/qwen3.5-4b-forge-GGUF) |
 
 La composición, las cifras verificadas y los límites del dataset están en
@@ -189,6 +190,10 @@ Los GGUF publicados son
 Cada repo incluye tarjeta, licencia Apache-2.0, atribuciones y `SHA256SUMS`.
 El script de publicación vive fuera del repositorio, en
 `~/Descargas/forge-hf-publish/`.
+
+El adaptador v2 incluye
+`forge30xx-qwen3.5-4b-tool-calling-adapter-v2-f16.gguf` y la consigna para la
+RTX 3050 6 GB en [`docs/consigna-rtx-3050.md`](docs/consigna-rtx-3050.md).
 
 ---
 

@@ -51,9 +51,9 @@ v2 tiene 12 000 filas (11 400/600). Medido con el tokenizer real de
 `unsloth/Qwen3.5-4B`: máximo 670 tokens en train y 578 en eval, mediana
 415/319, p95 540/540; ninguna fila supera `max_seq_len = 2048` y el rol `tool`
 se renderiza sin errores. La estimación `chars / 4` no era conservadora (daba
-~474), así que la comprobación con tokenizer era necesaria. v2 se entrenó
-localmente pero no se publica ni se usa por defecto: `forge.config.toml` sigue
-apuntando a `artifacts/dataset-v1`.
+~474), así que la comprobación con tokenizer era necesaria. El dataset v2 es
+local y no es el default; su adaptador se publicó en Hugging Face.
+`forge.config.toml` sigue apuntando a `artifacts/dataset-v1`.
 
 ## Entrenar
 
@@ -116,7 +116,9 @@ misma receta y una RTX 3060 12 GB:
 | Tiempo | 43 min 9 s | 64 min 41 s |
 | Pico de VRAM | 4 130 MiB | 4 170 MiB |
 
-El adaptador v2 se entrenó localmente; no se ha publicado en Hugging Face.
+El adaptador v2 se publicó en
+[`SebasAstreaYah/qwen3.5-4b-forge-lora-v2`](https://huggingface.co/SebasAstreaYah/qwen3.5-4b-forge-lora-v2).
+El dataset v2 sigue siendo local.
 
 Perplejidad sobre los 840 turnos `assistant` de `dataset-v2/eval.jsonl` (GGUF
 base Q4_K_M, contexto 2048):

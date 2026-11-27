@@ -1,18 +1,20 @@
 # Datasets de tool-calling v1 y v2: composición, evaluación y límites
 
 Documento de referencia de `forge-tool-calling-dataset-v1` (publicado) y
-`artifacts/dataset-v2` (entrenado localmente, no publicado). Cubre RF-03,
+`artifacts/dataset-v2` (local, no publicado; su adaptador sí está en HF). Cubre RF-03,
 RF-08 y ADR-0012: qué contiene cada corpus, cómo se reproduce, qué se puede
 medir y qué no.
 
 **Alcance:** solo corpus propio. No se evalúa ni se usa ningún corpus externo.
 
 **Estado:** v1 está publicado y es el que usa el adaptador A por defecto. v2 se
-generó y se entrenó localmente el 2026-11-27; **no se ha publicado**.
+generó y se entrenó localmente el 2026-11-27; el dataset **no se ha publicado**,
+pero el adaptador v2 sí está en
+[`SebasAstreaYah/qwen3.5-4b-forge-lora-v2`](https://huggingface.co/SebasAstreaYah/qwen3.5-4b-forge-lora-v2).
 
 ## 1. Resumen
 
-| Dimensión | v1 (publicado) | v2 (candidato local) |
+| Dimensión | v1 (publicado) | v2 (dataset local; adaptador publicado) |
 |---|---|---|
 | Filas | 9 000 | 12 000 |
 | Split | 8 550 train / 450 eval | 11 400 train / 600 eval |
@@ -124,7 +126,7 @@ con la misma semilla y la misma entrada.
 Fuente: [`docs/training.md`](training.md). Umbral RF-08: ≥90% en perfil A y
 ≥95% en perfil B. El adaptador A cumple sin gramática.
 
-## 6. Dataset v2 (candidato local)
+## 6. Dataset v2 (candidato local; adaptador v2 publicado)
 
 v2 conserva Glaive y el sintético básico de v1 y añade 3 000 ejemplos
 agénticos generados con plantillas propias. No usa datos externos nuevos.
@@ -257,18 +259,18 @@ Falta antes de publicar:
 - Los ejemplos agénticos son plantillas propias, no trazas reales de
   Forge30XX; la variedad es menor que la de un log de sesiones.
 - El split de evaluación tiene 600 filas; sigue sin ser un benchmark de agente.
-- El adaptador v2 se entrenó localmente y no se publicó. La recuperación activa
-  es parcial: reconoce el fallo pero a menudo responde en prosa en vez de
-  reintentar la tool.
+- El dataset v2 no se publicó; el adaptador v2 sí está en Hugging Face. La
+  recuperación activa es parcial: reconoce el fallo pero a menudo responde en
+  prosa en vez de reintentar la tool.
 - La representación del rol `tool` se validó con la plantilla de Qwen3.5-4B;
   otros modelos base pueden requerir revisión.
 
 ## 8. Siguiente fase
 
-v2 está entrenado localmente y no altera v1. Las decisiones pendientes son del
-PO:
+El dataset v2 está local y no altera v1; su adaptador ya está publicado. Las
+decisiones pendientes son del PO:
 
-1. **Publicar v2** como repositorio o revisión nueva, sin sobrescribir v1.
+1. **Publicar el dataset v2** como repositorio o revisión nueva, sin sobrescribir v1.
 2. **Cambiar el dataset de entrenamiento** de `forge.config.toml` a v2 (ahora
    sigue apuntando a v1).
 3. **Reforzar la recuperación** con más ejemplos antes de publicar métricas de
@@ -277,7 +279,7 @@ PO:
 Mientras no haya aprobación explícita:
 
 - v1 sigue siendo el corpus publicado y el dataset por defecto.
-- No se publica v2; el dataset v2 y el adaptador v2 son locales.
+- No se publica el dataset v2; el adaptador v2 sí está en Hugging Face.
 - Los 30 prompts RF-08 siguen fuera de train y eval.
 - Se mantiene el split 95/5 y la semilla 42.
 

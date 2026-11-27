@@ -44,10 +44,14 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
   agénticos propios (multi-turno con rol `tool`, respuesta final en prosa y
   recuperación tras fallo), 12 000 filas en total y sin datos externos. Longitud
   verificada con el tokenizer de Qwen3.5-4B: máximo 670 tokens, 0 filas por
-  encima de 2048. Es local: no se publica. El adaptador A se entrenó sobre v2
+  encima de 2048. El dataset v2 es local y no se publica. El adaptador A se entrenó sobre v2
   (`artifacts/lora/A-20261127T161802Z`): eval_loss 0.0230 (v1 0.0247), RF-08
   100%/100%, PPL 1.7289 (v1 1.8914). Composición, hashes y límites en
   `docs/dataset-evaluation.md`.
+- Adaptador v2 publicado en
+  [qwen3.5-4b-forge-lora-v2](https://huggingface.co/SebasAstreaYah/qwen3.5-4b-forge-lora-v2)
+  con el adaptador PEFT, GGUF F16, `SHA256SUMS` y la consigna para RTX 3050
+  6 GB (`docs/consigna-rtx-3050.md`).
 - Artefactos del perfil A publicados en Hugging Face: dataset de tool-calling
   ([forge-tool-calling-dataset-v1](https://huggingface.co/datasets/SebasAstreaYah/forge-tool-calling-dataset-v1)),
   adaptador QLoRA
