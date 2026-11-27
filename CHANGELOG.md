@@ -33,14 +33,21 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
   y `forge30xx-qwen3.5-4b-tool-calling-merged-Q4_K_M.gguf`. Los nombres
   antiguos `adapter-f16.gguf` y `a-merged-q4_k_m.gguf` se eliminaron de HF.
 
+### Fixed
+
+- `qlora.py` calcula `warmup_steps` a partir de los pasos totales y usa
+  `warmup_steps` en `SFTConfig`, compatible con TRL 1.15.
+
 ### Added
 
 - Dataset v2 candidato (`make dataset-v2`, 2026-11-27): 3 000 ejemplos
   agénticos propios (multi-turno con rol `tool`, respuesta final en prosa y
   recuperación tras fallo), 12 000 filas en total y sin datos externos. Longitud
   verificada con el tokenizer de Qwen3.5-4B: máximo 670 tokens, 0 filas por
-  encima de 2048. Es local: no se publica ni se reentrena con él hasta validar
-  RF-08. Composición, hashes y límites en `docs/dataset-evaluation.md`.
+  encima de 2048. Es local: no se publica. El adaptador A se entrenó sobre v2
+  (`artifacts/lora/A-20261127T161802Z`): eval_loss 0.0230 (v1 0.0247), RF-08
+  100%/100%, PPL 1.7289 (v1 1.8914). Composición, hashes y límites en
+  `docs/dataset-evaluation.md`.
 - Artefactos del perfil A publicados en Hugging Face: dataset de tool-calling
   ([forge-tool-calling-dataset-v1](https://huggingface.co/datasets/SebasAstreaYah/forge-tool-calling-dataset-v1)),
   adaptador QLoRA

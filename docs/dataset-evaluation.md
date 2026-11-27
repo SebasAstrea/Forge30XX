@@ -1,13 +1,14 @@
 # Datasets de tool-calling v1 y v2: composición, evaluación y límites
 
 Documento de referencia de `forge-tool-calling-dataset-v1` (publicado) y
-`artifacts/dataset-v2` (candidato local). Cubre RF-03, RF-08 y ADR-0012:
-qué contiene cada corpus, cómo se reproduce, qué se puede medir y qué no.
+`artifacts/dataset-v2` (entrenado localmente, no publicado). Cubre RF-03,
+RF-08 y ADR-0012: qué contiene cada corpus, cómo se reproduce, qué se puede
+medir y qué no.
 
 **Alcance:** solo corpus propio. No se evalúa ni se usa ningún corpus externo.
 
-**Estado:** v1 está publicado y es el que usa el adaptador A. v2 se generó el
-2026-11-27 como candidato local; **no se ha publicado ni reentrenado**.
+**Estado:** v1 está publicado y es el que usa el adaptador A por defecto. v2 se
+generó y se entrenó localmente el 2026-11-27; **no se ha publicado**.
 
 ## 1. Resumen
 
@@ -192,7 +193,33 @@ unicidad de prompts, split exacto 50/50, rol `tool`, prosa final, coincidencia
 de idioma entre prompt y respuesta, validez de tool-calls, allowlist de
 `run_shell` y ausencia de los 30 prompts RF-08.
 
-### 6.3 Qué añade y qué falta
+### 6.3 Resultados del adaptador v2
+
+Adaptador A (`artifacts/lora/A-20261127T161802Z`), misma receta que v1
+(Qwen3.5-4B, r=16, 1 época, `max_seq_len=2048`):
+
+| Métrica | v1 | v2 |
+|---|---:|---:|
+| Filas de entrenamiento | 8 550 | 11 400 |
+| Pasos | 1 069 | 1 425 |
+| Pérdida de entrenamiento | 0.0358 | 0.0388 |
+| Pérdida de evaluación | 0.0247 | **0.0230** |
+| Tiempo | 43 min 9 s | 64 min 41 s |
+| Pico de VRAM | 4 130 MiB | 4 170 MiB |
+| RF-08 sin / con gramática | 100% / 100% | **100% / 100%** |
+| PPL en eval v2 | 1.8914 ± 0.0323 | **1.7289 ± 0.0262** |
+
+La perplejidad se midió sobre los 840 turnos `assistant` de
+`artifacts/dataset-v2/eval.jsonl` con el GGUF base Q4_K_M y contexto 2048.
+v2 mejora la pérdida de evaluación un 6.8% y la PPL un 8.6% sin perder RF-08.
+
+En cuatro casos cualitativos multi-turno/recuperación, v2 usa el resultado de
+`read_file` y `edit_file` y responde en prosa. En los dos casos de recuperación
+reconoce el fallo, pero suele responder en prosa en vez de reintentar la tool;
+v1 repetía la tool-call sin usar el resultado. Es una mejora parcial: falta
+reforzar la recuperación activa.
+
+### 6.4 Qué añade y qué falta
 
 Añade señal que v1 no tenía:
 
@@ -201,10 +228,11 @@ Añade señal que v1 no tenía:
 - Conversaciones multi-turno.
 - Recuperación tras fallo o rechazo de una tool.
 
-Falta antes de publicar o entrenar:
+Falta antes de publicar:
 
-- Medir RF-08 y pérdida/perplejidad con un adaptador entrenado sobre v2.
 - Revisar manualmente una muestra más amplia de los ejemplos agénticos.
+- Reforzar los ejemplos de recuperación para que el modelo reintente la tool,
+  no solo describa el fallo.
 - Actualizar tarjeta, `SHA256SUMS` y CHANGELOG si se publica.
 
 ## 7. Límites conocidos
@@ -229,25 +257,27 @@ Falta antes de publicar o entrenar:
 - Los ejemplos agénticos son plantillas propias, no trazas reales de
   Forge30XX; la variedad es menor que la de un log de sesiones.
 - El split de evaluación tiene 600 filas; sigue sin ser un benchmark de agente.
-- No hay resultados de entrenamiento ni RF-08 sobre v2.
+- El adaptador v2 se entrenó localmente y no se publicó. La recuperación activa
+  es parcial: reconoce el fallo pero a menudo responde en prosa en vez de
+  reintentar la tool.
 - La representación del rol `tool` se validó con la plantilla de Qwen3.5-4B;
   otros modelos base pueden requerir revisión.
 
 ## 8. Siguiente fase
 
-v2 existe como artefacto local y no altera v1. Las decisiones pendientes son
-del PO:
+v2 está entrenado localmente y no altera v1. Las decisiones pendientes son del
+PO:
 
 1. **Publicar v2** como repositorio o revisión nueva, sin sobrescribir v1.
-2. **Cambiar el dataset de entrenamiento** de `forge.config.toml` a v2 y
-   reentrenar el perfil A.
-3. **Medir RF-08 y perplejidad** con el adaptador de v2 antes de publicar
-   métricas.
+2. **Cambiar el dataset de entrenamiento** de `forge.config.toml` a v2 (ahora
+   sigue apuntando a v1).
+3. **Reforzar la recuperación** con más ejemplos antes de publicar métricas de
+   agente; el adaptador actual reconoce el fallo pero no siempre reintenta.
 
 Mientras no haya aprobación explícita:
 
-- v1 sigue siendo el corpus publicado y el usado por el adaptador A.
-- No se publica v2 ni se reentrena con él.
+- v1 sigue siendo el corpus publicado y el dataset por defecto.
+- No se publica v2; el dataset v2 y el adaptador v2 son locales.
 - Los 30 prompts RF-08 siguen fuera de train y eval.
 - Se mantiene el split 95/5 y la semilla 42.
 

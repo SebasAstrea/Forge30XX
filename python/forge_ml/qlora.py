@@ -12,6 +12,7 @@ Sin tests unitarios: se ejercita con `make train-lora` en hardware real
 from __future__ import annotations
 
 import logging
+import math
 import random
 from pathlib import Path
 from typing import TYPE_CHECKING, Any
@@ -79,6 +80,9 @@ def _datasets(cfg: TrainConfig, tokenizer: Any) -> Any:
 def _trainer(cfg: TrainConfig, run_dir: Path, max_steps: int | None) -> Any:
     model, tokenizer = _load(cfg)
     data = _datasets(cfg, tokenizer)
+    steps_per_epoch = math.ceil(len(data["train"]) / (cfg.batch_size * cfg.grad_accum))
+    total_steps = max_steps if max_steps is not None else max(1, steps_per_epoch * cfg.epochs)
+    warmup_steps = max(1, int(0.03 * total_steps))
     args = SFTConfig(
         output_dir=str(run_dir / "checkpoints"),
         per_device_train_batch_size=cfg.batch_size,
@@ -87,7 +91,7 @@ def _trainer(cfg: TrainConfig, run_dir: Path, max_steps: int | None) -> Any:
         max_steps=max_steps or -1,
         learning_rate=cfg.learning_rate,
         lr_scheduler_type="cosine",
-        warmup_ratio=0.03,
+        warmup_steps=warmup_steps,
         optim="paged_adamw_8bit",
         bf16=True,
         logging_steps=10,
