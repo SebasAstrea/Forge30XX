@@ -168,6 +168,36 @@ def test_build_is_reproducible(tmp_path: Path) -> None:
     assert m1["outputs"] == m2["outputs"]
 
 
+def test_build_with_agentic_writes_manifest(tmp_path: Path) -> None:
+    out = tmp_path / "ds"
+    manifest = build(
+        _glaive_file(tmp_path, 40),
+        n_public=30,
+        n_synthetic=10,
+        n_agentic=10,
+        seed=11,
+        out=out,
+    )
+    train = (out / "train.jsonl").read_text(encoding="utf-8").splitlines()
+    evals = (out / "eval.jsonl").read_text(encoding="utf-8").splitlines()
+    rows = [json.loads(line) for line in train + evals]
+    assert len(rows) == 50
+    counts = manifest["counts"]
+    assert isinstance(counts, dict)
+    assert counts["synthetic_multiturn"] > 0
+    assert counts["synthetic_recovery"] > 0
+    agentic = [row for row in rows if row["source"].startswith("synthetic_")]
+    assert len(agentic) == 10
+    assert all(any(m["role"] == "tool" for m in row["messages"]) for row in agentic)
+
+
+def test_build_with_agentic_is_reproducible(tmp_path: Path) -> None:
+    glaive = _glaive_file(tmp_path, 40)
+    m1 = build(glaive, n_public=20, n_synthetic=10, n_agentic=10, seed=5, out=tmp_path / "a")
+    m2 = build(glaive, n_public=20, n_synthetic=10, n_agentic=10, seed=5, out=tmp_path / "b")
+    assert m1["outputs"] == m2["outputs"]
+
+
 def test_build_fails_when_public_source_is_short(tmp_path: Path) -> None:
     with pytest.raises(ValueError, match="glaive"):
         build(_glaive_file(tmp_path, 5), n_public=10, n_synthetic=1, seed=1, out=tmp_path / "x")

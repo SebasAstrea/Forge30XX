@@ -21,12 +21,14 @@ from pathlib import Path
 
 from forge_ml.glaive import convert
 from forge_ml.synthetic import generate
+from forge_ml.synthetic_agentic import generate_agentic
 from forge_ml.toolcall_format import Example
 
 logger = logging.getLogger("forge_ml.dataset")
 
 DEFAULT_PUBLIC = 6_000
 DEFAULT_SYNTHETIC = 3_000
+DEFAULT_AGENTIC = 0
 EVAL_FRACTION = 0.05
 
 
@@ -54,10 +56,21 @@ def _write(path: Path, examples: Sequence[Example]) -> dict[str, object]:
     return {"rows": len(examples), "sha256": _sha256(path)}
 
 
-def build(glaive: Path, n_public: int, n_synthetic: int, seed: int, out: Path) -> dict[str, object]:
+def build(
+    glaive: Path,
+    n_public: int,
+    n_synthetic: int,
+    seed: int,
+    out: Path,
+    n_agentic: int = 0,
+) -> dict[str, object]:
     """Genera el dataset en `out` y devuelve el manifest (también en disco)."""
     rng = random.Random(seed)
-    examples = _public(glaive, n_public, rng) + generate(n_synthetic, rng)
+    examples = (
+        _public(glaive, n_public, rng)
+        + generate(n_synthetic, rng)
+        + generate_agentic(n_agentic, rng)
+    )
     rng.shuffle(examples)
     n_eval = max(1, round(len(examples) * EVAL_FRACTION))
     out.mkdir(parents=True, exist_ok=True)
@@ -83,10 +96,18 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--out", type=Path, required=True)
     parser.add_argument("--n-public", type=int, default=DEFAULT_PUBLIC)
     parser.add_argument("--n-synthetic", type=int, default=DEFAULT_SYNTHETIC)
+    parser.add_argument("--n-agentic", type=int, default=DEFAULT_AGENTIC)
     parser.add_argument("--seed", type=int, default=42)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO)
-    build(args.glaive, args.n_public, args.n_synthetic, args.seed, args.out)
+    build(
+        args.glaive,
+        args.n_public,
+        args.n_synthetic,
+        args.seed,
+        args.out,
+        n_agentic=args.n_agentic,
+    )
     return 0
 
 

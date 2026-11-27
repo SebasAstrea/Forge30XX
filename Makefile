@@ -17,7 +17,7 @@ PROFILE ?= A
 PYTHON_ML ?= $(if $(wildcard python/.venv-ml/bin/python),.venv-ml/bin/python,python)
 
 .PHONY: help check fmt lint test coverage bench \
-        test-a test-b train-lora dataset doctor docs release e2e \
+        test-a test-b train-lora dataset dataset-v2 doctor docs release e2e \
         check-sizes check-rust check-python check-frontend clean
 
 help: ## Muestra esta ayuda
@@ -110,6 +110,9 @@ endif
 
 dataset: ## Construye el dataset de tool-calling. Uso: make dataset GLAIVE=<glaive-function-calling-v2.json>
 	cd python && $(PYTHON_ML) -m forge_ml.dataset --glaive $(GLAIVE) --out ../artifacts/dataset-v1
+
+dataset-v2: ## Construye dataset v2 con sintético agéntico. Uso: make dataset-v2 GLAIVE=<glaive-function-calling-v2.json>
+	cd python && $(PYTHON_ML) -m forge_ml.dataset --glaive $(GLAIVE) --n-agentic 3000 --out ../artifacts/dataset-v2
 
 # =====================================================================
 # Detección de hardware

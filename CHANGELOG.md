@@ -28,13 +28,20 @@ y el proyecto se adhiere a [Versionado Semántico](https://semver.org/lang/es/).
 
 ### Added
 
+- Dataset v2 candidato (`make dataset-v2`, 2026-11-27): 3 000 ejemplos
+  agénticos propios (multi-turno con rol `tool`, respuesta final en prosa y
+  recuperación tras fallo), 12 000 filas en total y sin datos externos. Longitud
+  verificada con el tokenizer de Qwen3.5-4B: máximo 670 tokens, 0 filas por
+  encima de 2048. Es local: no se publica ni se reentrena con él hasta validar
+  RF-08. Composición, hashes y límites en `docs/dataset-evaluation.md`.
 - Artefactos del perfil A publicados en Hugging Face: dataset de tool-calling
   ([forge-tool-calling-dataset-v1](https://huggingface.co/datasets/SebasAstreaYah/forge-tool-calling-dataset-v1)),
   adaptador QLoRA
   ([qwen3.5-4b-forge-lora](https://huggingface.co/SebasAstreaYah/qwen3.5-4b-forge-lora))
   y GGUF fusionado
   ([qwen3.5-4b-forge-GGUF](https://huggingface.co/SebasAstreaYah/qwen3.5-4b-forge-GGUF)),
-  con tarjeta, Apache-2.0 y `SHA256SUMS`.
+  con tarjeta, Apache-2.0 y `SHA256SUMS`. La tarjeta de v1 se actualizó con
+  cifras verificadas, evaluación RF-08 y límites (2026-11-27).
 - UI web parte 1 (S9, RF-18/RF-20, ADR-0015): `forge run --ui` levanta Axum en
   el puerto `[ui]`, sirve el build de SvelteKit y expone `/api/chat` (SSE de
   tokens), `/api/health` y `/api/tools/{id}/decision`; contrato en

@@ -1,0 +1,267 @@
+# Datasets de tool-calling v1 y v2: composición, evaluación y límites
+
+Documento de referencia de `forge-tool-calling-dataset-v1` (publicado) y
+`artifacts/dataset-v2` (candidato local). Cubre RF-03, RF-08 y ADR-0012:
+qué contiene cada corpus, cómo se reproduce, qué se puede medir y qué no.
+
+**Alcance:** solo corpus propio. No se evalúa ni se usa ningún corpus externo.
+
+**Estado:** v1 está publicado y es el que usa el adaptador A. v2 se generó el
+2026-11-27 como candidato local; **no se ha publicado ni reentrenado**.
+
+## 1. Resumen
+
+| Dimensión | v1 (publicado) | v2 (candidato local) |
+|---|---|---|
+| Filas | 9 000 | 12 000 |
+| Split | 8 550 train / 450 eval | 11 400 train / 600 eval |
+| Semilla | 42 | 42 |
+| Glaive v2 | 6 000 | 6 000 |
+| Sintético básico | 3 000 | 3 000 |
+| Sintético agéntico | — | 3 000 (1 500 multi-turno + 1 500 recuperación) |
+| Formato | `messages` + `source` | `messages` + `source`, con rol `tool` |
+| Licencia | Apache-2.0 | Apache-2.0 |
+| Manifest | `artifacts/dataset-v1/manifest.json` | `artifacts/dataset-v2/manifest.json` |
+| Publicación | `SebasAstreaYah/forge-tool-calling-dataset-v1` | No publicada |
+
+## 2. Composición de v1
+
+| Origen | Filas | Notas |
+|---|---:|---|
+| [Glaive Function Calling v2](https://huggingface.co/datasets/glaiveai/glaive-function-calling-v2) | 6 000 | Muestreo con semilla 42; licencia Apache-2.0 |
+| Sintético de Forge30XX | 3 000 | Plantillas de tools y argumentos; semilla 42 |
+| **Total** | **9 000** | 8 550 train / 450 eval |
+
+Cada fila tiene este esquema:
+
+```json
+{
+  "messages": [
+    {"role": "system", "content": "Eres un agente de codificación..."},
+    {"role": "user", "content": "Lee src/main.rs y dime qué hace main"},
+    {"role": "assistant", "content": "{\"name\": \"read_file\", \"arguments\": {\"path\": \"src/main.rs\"}}"}
+  ],
+  "source": "synthetic"
+}
+```
+
+El *system prompt* incluye las tools disponibles como JSON (nombre, descripción
+y parámetros). En v1 el asistente responde **solo** con un tool-call JSON; no
+hay turnos de respuesta final en prosa.
+
+## 3. Tamaño y diversidad de v1
+
+Medición sobre `train.jsonl` + `eval.jsonl` (9 000 registros). Los tokens son
+una estimación `caracteres / 4`, no un conteo de tokenizer:
+
+| Métrica | Valor |
+|---|---:|
+| Caracteres totales | 8 818 976 |
+| Tokens estimados | ~2 204 744 |
+| System | 7 428 626 chars (~1 857 156 tok, **84.2%**) |
+| User | 575 002 chars (~143 750 tok) |
+| Assistant | 815 348 chars (~203 837 tok) |
+| Sin system | 1 390 350 chars (~347 588 tok) |
+| System prompts únicos | 4 072 |
+| User prompts únicos | 5 062 |
+| Tool-calls únicas | 4 365 |
+
+Lectura: el 84.2% de los tokens es *system prompt*. El corpus tiene 9 000 filas,
+pero solo 5 062 prompts de usuario únicos y 4 365 tool-calls únicas; hay
+~3 938 prompts de usuario repetidos. Es un corpus de tool-calling de un solo
+turno, no una colección de trayectorias agénticas.
+
+## 4. Reproducibilidad de v1
+
+`manifest.json` registra la fecha, la semilla, el SHA-256 de la entrada y los
+SHA-256 de las salidas:
+
+| Campo | Valor |
+|---|---|
+| `created` | `2026-11-09T16:19:59+00:00` |
+| `seed` | `42` |
+| `inputs.glaive.sha256` | `e9b5d671812b5ca2fbd7b625a37d5c99a19576c37252cdc806defe256aea6dad` |
+| `outputs.train.jsonl.rows` | `8 550` |
+| `outputs.train.jsonl.sha256` | `04c675a3aaba2dfedef0df5ba889c50551eba6cfa07d774bbb9140409c058145` |
+| `outputs.eval.jsonl.rows` | `450` |
+| `outputs.eval.jsonl.sha256` | `62d216aa20f7a2addcf747b67e298454a9de420a1cbb75137086e1ee6df1e6aa` |
+
+Regeneración:
+
+```bash
+make dataset GLAIVE=/ruta/a/glaive-v2.json
+cd artifacts/dataset-v1
+sha256sum train.jsonl eval.jsonl
+```
+
+Los hashes deben coincidir con `manifest.json`. La construcción es determinista
+con la misma semilla y la misma entrada.
+
+## 5. Evaluación de v1
+
+### 5.1 Protocolo
+
+- **Held-out RF-08:** los 30 prompts de `orchestrator/tests/rf08_tool_calls.rs`
+  quedan fuera de train y eval.
+- **Validez de esquema:** parseo estricto del JSON del asistente.
+- **Validez de tool-call:** nombre y argumentos compatibles con
+  `grammars/tool_calls.gbnf`.
+- **Tasa de parseo:** porcentaje de turnos con tool-call parseable.
+- **Pérdida/perplejidad:** 450 filas de `eval.jsonl`.
+- **No se miden** métricas de agente (tests passing, recuperación tras fallo,
+  pasos hasta verde): v1 no contiene trayectorias multi-turno ni resultados de
+  tools.
+
+### 5.2 Resultados RF-08 (Qwen3.5-4B, perfil A)
+
+| Modelo | Sin gramática | Con gramática |
+|---|---:|---:|
+| Base Q4_K_M | 57% | 100% |
+| Base + adaptador A | **100%** | **100%** |
+| Fusionado Q4_K_M | **100%** | **100%** |
+
+Fuente: [`docs/training.md`](training.md). Umbral RF-08: ≥90% en perfil A y
+≥95% en perfil B. El adaptador A cumple sin gramática.
+
+## 6. Dataset v2 (candidato local)
+
+v2 conserva Glaive y el sintético básico de v1 y añade 3 000 ejemplos
+agénticos generados con plantillas propias. No usa datos externos nuevos.
+
+| Origen | Filas | Notas |
+|---|---:|---|
+| Glaive Function Calling v2 | 6 000 | Igual que v1 |
+| Sintético básico | 3 000 | Igual que v1 |
+| Sintético multi-turno | 1 500 | Tool-call, resultado de tool y respuesta final en prosa |
+| Sintético de recuperación | 1 500 | Tool-call fallida/rechazada, reintento corregido y respuesta final |
+| **Total** | **12 000** | 11 400 train / 600 eval |
+
+Los ejemplos agénticos usan el rol `tool` para los resultados y un turno final
+`assistant` en prosa. La recuperación se practica con fallos de tool (archivo
+inexistente, suite que falla), no con tool-calls malformadas.
+
+### 6.1 Tamaño y diversidad de v2
+
+| Métrica | Valor |
+|---|---:|
+| Caracteres totales | 13 882 086 |
+| Tokens estimados | ~3 470 522 |
+| System | 11 502 626 chars (~2 875 657 tok, **82.9%**) |
+| User | 762 478 chars (~190 620 tok) |
+| Assistant | 1 401 050 chars (~350 263 tok) |
+| Tool | 215 932 chars (~53 983 tok) |
+| Sin system | 2 379 460 chars (~594 865 tok) |
+| System prompts únicos | 4 072 |
+| User prompts únicos | 8 062 |
+| Tool-calls totales | 13 500 |
+| Tool-calls únicas | 6 460 |
+| Prompts de usuario repetidos | ~3 938 |
+| Turnos assistant / tool | 16 500 / 4 500 |
+
+Longitud por fila medida con el tokenizer real de `unsloth/Qwen3.5-4B`
+(`revision 3764fa36…`, `apply_chat_template`): train mediana 415 tokens, p95
+540, máximo 670; eval mediana 319, p95 540, máximo 578. **Ninguna de las 12 000
+filas supera `max_seq_len = 2048`** y el rol `tool` se renderiza sin errores.
+La estimación `chars / 4` daba ~474 tokens de máximo, pero el tokenizer real
+llega a 670: la estimación no era conservadora. Aun así, 670 queda lejos de
+2048. En caracteres, la mediana es 1 436 y el máximo 1 895.
+
+### 6.2 Reproducibilidad de v2
+
+| Campo | Valor |
+|---|---|
+| `created` | `2026-11-27T15:55:29+00:00` |
+| `seed` | `42` |
+| `inputs.glaive.sha256` | `e9b5d671812b5ca2fbd7b625a37d5c99a19576c37252cdc806defe256aea6dad` |
+| `outputs.train.jsonl.rows` | `11 400` |
+| `outputs.train.jsonl.sha256` | `93872b6b5e52c595706f65a18bba0f77f2eb9e17946800c0a65691f26eb4e6ad` |
+| `outputs.eval.jsonl.rows` | `600` |
+| `outputs.eval.jsonl.sha256` | `28c3c80c82d08299087a43c630d72985990229739ac77e6507c139c6c6ae6300` |
+
+Regeneración:
+
+```bash
+make dataset-v2 GLAIVE=/ruta/a/glaive-v2.json
+cd artifacts/dataset-v2
+sha256sum train.jsonl eval.jsonl
+```
+
+La generación es determinista con la misma semilla y la misma entrada. Los
+tests de `python/forge_ml/test_synthetic_agentic.py` cubren determinismo,
+unicidad de prompts, split exacto 50/50, rol `tool`, prosa final, coincidencia
+de idioma entre prompt y respuesta, validez de tool-calls, allowlist de
+`run_shell` y ausencia de los 30 prompts RF-08.
+
+### 6.3 Qué añade y qué falta
+
+Añade señal que v1 no tenía:
+
+- Turnos finales en prosa para S6.
+- Resultados de tools en el contexto.
+- Conversaciones multi-turno.
+- Recuperación tras fallo o rechazo de una tool.
+
+Falta antes de publicar o entrenar:
+
+- Medir RF-08 y pérdida/perplejidad con un adaptador entrenado sobre v2.
+- Revisar manualmente una muestra más amplia de los ejemplos agénticos.
+- Actualizar tarjeta, `SHA256SUMS` y CHANGELOG si se publica.
+
+## 7. Límites conocidos
+
+### v1
+
+- El 84.2% de los tokens es *system prompt*; el contenido útil por fila es
+  menor de lo que sugiere el total.
+- Solo 5 062 prompts de usuario únicos para 9 000 filas; hay repetición.
+- No hay turnos finales en prosa (limitación para S6, ADR-0012).
+- No hay resultados de tools, multi-turno, errores ni recuperación.
+- El split de evaluación tiene 450 filas; no sustituye un benchmark de agente.
+- El test unitario de RF-08 cubre la generación sintética; el split final se
+  verificó empíricamente (0 coincidencias), pero falta un test que lo compruebe
+  sobre `train.jsonl`/`eval.jsonl`.
+
+### v2
+
+- El 82.9% de los tokens sigue siendo *system prompt*.
+- 8 062 prompts de usuario únicos para 12 000 filas; los 3 938 repetidos son
+  sobre todo de Glaive.
+- Los ejemplos agénticos son plantillas propias, no trazas reales de
+  Forge30XX; la variedad es menor que la de un log de sesiones.
+- El split de evaluación tiene 600 filas; sigue sin ser un benchmark de agente.
+- No hay resultados de entrenamiento ni RF-08 sobre v2.
+- La representación del rol `tool` se validó con la plantilla de Qwen3.5-4B;
+  otros modelos base pueden requerir revisión.
+
+## 8. Siguiente fase
+
+v2 existe como artefacto local y no altera v1. Las decisiones pendientes son
+del PO:
+
+1. **Publicar v2** como repositorio o revisión nueva, sin sobrescribir v1.
+2. **Cambiar el dataset de entrenamiento** de `forge.config.toml` a v2 y
+   reentrenar el perfil A.
+3. **Medir RF-08 y perplejidad** con el adaptador de v2 antes de publicar
+   métricas.
+
+Mientras no haya aprobación explícita:
+
+- v1 sigue siendo el corpus publicado y el usado por el adaptador A.
+- No se publica v2 ni se reentrena con él.
+- Los 30 prompts RF-08 siguen fuera de train y eval.
+- Se mantiene el split 95/5 y la semilla 42.
+
+## 9. Referencias
+
+- `docs/adr/0012-dataset-qlora-tool-calling.md`
+- `docs/adr/0014-qlora-solo-perfil-a.md`
+- `docs/training.md`
+- `docs/SDD.md` (RF-03, RF-08)
+- `python/forge_ml/dataset.py`
+- `python/forge_ml/synthetic.py`
+- `python/forge_ml/synthetic_agentic.py`
+- `python/forge_ml/test_dataset.py`
+- `python/forge_ml/test_synthetic_agentic.py`
+- `orchestrator/tests/rf08_tool_calls.rs`
+- `artifacts/dataset-v1/manifest.json`
+- `artifacts/dataset-v2/manifest.json`

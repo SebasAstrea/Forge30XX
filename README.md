@@ -180,6 +180,9 @@ fusionado están publicados en Hugging Face:
 | Adaptador QLoRA de Qwen3.5-4B | [SebasAstreaYah/qwen3.5-4b-forge-lora](https://huggingface.co/SebasAstreaYah/qwen3.5-4b-forge-lora) |
 | GGUF fusionado (Q4_K_M) | [SebasAstreaYah/qwen3.5-4b-forge-GGUF](https://huggingface.co/SebasAstreaYah/qwen3.5-4b-forge-GGUF) |
 
+La composición, las cifras verificadas y los límites del dataset están en
+[`docs/dataset-evaluation.md`](docs/dataset-evaluation.md).
+
 Cada repo incluye tarjeta, licencia Apache-2.0, atribuciones y `SHA256SUMS`.
 El script de publicación vive fuera del repositorio, en
 `~/Descargas/forge-hf-publish/`.

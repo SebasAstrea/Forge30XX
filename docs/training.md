@@ -37,7 +37,22 @@ make dataset GLAIVE=$PWD/glaive-v2.json   # → artifacts/dataset-v1/{train,eval
 Por defecto: 6000 ejemplos de Glaive y 3000 sintéticos para las tools del
 proyecto, con semilla 42 y un 5% para evaluación. De los 112 960 registros de
 Glaive, 60 687 tienen una llamada a función utilizable. Los 30 prompts del test
-RF-08 nunca entran en el entrenamiento (`test_dataset.py` lo comprueba).
+RF-08 nunca entran en el entrenamiento; el test cubre la generación sintética y
+el split final se verificó empíricamente (0 coincidencias).
+
+Para el candidato v2, que añade 3 000 ejemplos agénticos (multi-turno con rol
+`tool`, respuesta final en prosa y recuperación tras fallo):
+
+```bash
+make dataset-v2 GLAIVE=$PWD/glaive-v2.json   # → artifacts/dataset-v2/
+```
+
+v2 tiene 12 000 filas (11 400/600). Medido con el tokenizer real de
+`unsloth/Qwen3.5-4B`: máximo 670 tokens en train y 578 en eval, mediana
+415/319, p95 540/540; ninguna fila supera `max_seq_len = 2048` y el rol `tool`
+se renderiza sin errores. La estimación `chars / 4` no era conservadora (daba
+~474), así que la comprobación con tokenizer era necesaria. v2 no se publica ni
+se usa por defecto: `forge.config.toml` sigue apuntando a `artifacts/dataset-v1`.
 
 ## Entrenar
 
